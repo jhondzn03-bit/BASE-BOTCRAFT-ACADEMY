@@ -147,7 +147,7 @@ export async function createConnection({
         } else if (!number) {
           const terminal = await QRCode.toString(qr, { type: 'terminal', small: true });
           logger.info(`Escanea este QR de ${botId}:\n${terminal}`);
-          await onQR?.(qr, sock).catch?.(() => {});
+          await Promise.resolve(onQR?.(qr, sock)).catch(() => {});
         }
       }
 

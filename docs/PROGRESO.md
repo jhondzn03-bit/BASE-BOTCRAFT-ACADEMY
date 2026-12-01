@@ -94,20 +94,50 @@ Notas de Termux:
 - Se limpió import duplicado en `src/handlers/message.js`.
 - Se limpió bloque innecesario en `plugins/fun/ship.js`.
 
+## Bugs corregidos
+
+- `src/subbots/manager.js`: `onStatus` ahora está declarado en la firma de `startSubbot`.
+- `src/connection/connect.js`: se reemplazó `onQR?.(...).catch?.()` por `Promise.resolve(...).catch(...)` para evitar errores cuando no hay `onQR`.
+- `src/services/sticker.js`: `webpToMp4` usa `webpmux`/`dwebp` nativos (con respaldo `sharp`) porque el `ffmpeg` de Termux no decodifica WebP animado.
+- `src/services/sticker.js`: `createAnimatedTextSticker` renderiza un frame y anima con `zoompan`; pasó de ~25 s a ~7 s.
+- `src/handlers/message.js`: import duplicado eliminado.
+- `plugins/fun/ship.js`: bloque innecesario eliminado.
+
+## Panel web
+
+Creado y verificado:
+
+- `web/index.html`, `web/styles.css`, `web/app.js`, `web/server.js`
+- Diseño oscuro con azul/celeste, glass, grid, hero animado, tarjetas, buscador y filtros.
+- `GET /api/status`: datos públicos del proceso.
+- `GET /api/commands`: 67 comandos y 7 categorías.
+- `GET /api/health`: healthcheck.
+- Protección contra path traversal y CSP básica.
+- Script `npm run web`; variables `WEB_HOST` y `WEB_PORT`.
+
+## Pruebas
+
+Creadas en `tests/`:
+
+- `core.test.js`: utils, chunkText, registry, settings y moderadores.
+- `stickers.test.js`: stickers estáticos, metadata, video → WebP, WebP → MP4 y ATTp.
+- `handler.test.js`: ping owner, permisos, prefijo dinámico, PPT, ship, kick denegado y comando inexistente.
+
+Resultado: **16 pruebas pasando**. Las pruebas de media se omiten si faltan herramientas.
+
+## Documentación
+
+- `README.md` completo en español.
+- `LICENSE` MIT con créditos.
+- `.env.example` actualizado con panel web.
+
 ## Pendiente
 
-1. Probar los plugins con un handler simulado (mock de Baileys) y luego en WhatsApp real.
-2. Probar descargas reales (YouTube, TikTok, Instagram, Facebook, Pinterest) y ajustar APIs/errores.
-3. Revisar y corregir posibles bugs de subbots:
-   - `onStatus` no está definido en la firma de `startSubbot` en `src/subbots/manager.js`.
-   - Revisar `onQR?.(qr, sock).catch?.()` en `src/connection/connect.js`.
-4. Verificar `sock.updateProfileStatus` de Baileys v7 usado por `.setbio`.
-5. Crear panel web: `web/index.html`, `web/styles.css`, `web/app.js`, `web/server.js`; estilo negro/azul/celeste.
-6. Crear `README.md` completo en español y `LICENSE` MIT con créditos.
-7. Crear tests en `tests/*.test.js`.
-8. Ejecutar `npm test`, corregir fallos, `git commit`.
-9. Configurar `.env` con owner y número de pairing; generar código y entregarlo rápido (caduca en minutos).
-10. Inicializar/revisar repositorio remoto y documentar instalación desde GitHub.
+1. Probar los comandos en WhatsApp real y las descargas de cada red social.
+2. Verificar `sock.updateProfileStatus` de Baileys v7 usado por `.setbio`.
+3. Configurar `.env` con owner y número de pairing; generar código y entregarlo rápido (caduca en minutos).
+4. Inicializar/revisar repositorio remoto y documentar instalación desde GitHub.
+5. Añadir capturas del panel web al README si se desea.
 
 ## Comandos útiles
 

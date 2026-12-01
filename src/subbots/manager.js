@@ -119,7 +119,7 @@ export async function createSubbot({ number, creator, notifyJid }) {
   return { record: await getSubbot(id), code, tier, limit };
 }
 
-async function startSubbot(record, { requestCode = false, notifyJid, onCode } = {}) {
+async function startSubbot(record, { requestCode = false, notifyJid, onCode, onStatus } = {}) {
   const id = record.id;
   if (active.has(id)) return true;
   const authDir = record.authDir || authDirFor(`sub:${id}`);

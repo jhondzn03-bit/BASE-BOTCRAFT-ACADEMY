@@ -9,6 +9,7 @@
     "pair": "node index.js --pair",
     "check": "node scripts/check.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "web": "node web/server.js",
     "banner": "node scripts/build-banner.js"
   },
   "engines": {
