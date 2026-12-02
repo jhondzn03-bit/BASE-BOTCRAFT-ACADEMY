@@ -15,7 +15,7 @@ export default {
     const banner = await getBannerImage(settings);
 
     await ctx.sendImage(
-      banner,
+      banner.buffer || banner.url,
       `${settings.emoji} *${settings.botName}*\n` +
         `🎓 ${config.developer}\n\n` +
         `👤 @${ctx.senderNumber} · 🎖️ *${access.level}*\n` +

@@ -117,7 +117,12 @@ export function createContext({
       }
     },
     sendImage: async (content, caption = '', options = {}) => {
-      const image = typeof content === 'string' ? { url: content } : content;
+      const image =
+        typeof content === 'string'
+          ? { url: content }
+          : content && !Buffer.isBuffer(content) && content.buffer
+            ? content.buffer
+            : content;
       return sock.sendMessage(
         jid,
         { image, caption, ...(options.mentions ? { mentions: options.mentions } : {}) },
