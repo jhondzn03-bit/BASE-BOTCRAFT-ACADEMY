@@ -39,6 +39,13 @@ export function createContext({
   const isGroup = Boolean(jid?.endsWith('@g.us'));
   const sender = msg.key?.participant || msg.key?.participantAlt || msg.key?.remoteJid || '';
   const senderNumber = jidNumber(sender);
+  const identityJids = unique(
+    [msg.key?.participant, msg.key?.participantAlt, msg.key?.remoteJid, msg.key?.remoteJidAlt].filter(
+      (value) => value && !value.endsWith('@g.us') && value !== 'status@broadcast',
+    ),
+  );
+  const senderLid = identityJids.find((value) => value.endsWith('@lid')) || '';
+  const senderPhoneJid = identityJids.find((value) => value.endsWith('@s.whatsapp.net')) || '';
 
   const sendText = async (body, options = {}) => {
     const parts = chunkText(String(body), 3500);
@@ -78,7 +85,10 @@ export function createContext({
     statusKey: statusReply?.statusKey || null,
     statusMessage: statusReply?.statusMessage || null,
     sender,
+    senderJid: sender,
     senderNumber,
+    senderLid,
+    senderPhoneJid,
     isGroup,
     groupAdmin,
     isOwner: access.isOwner,

@@ -18,7 +18,7 @@ const timeFormatter = new Intl.DateTimeFormat('es-ES', {
 export const currentDate = () => dateFormatter.format(new Date());
 export const currentTime = () => timeFormatter.format(new Date());
 
-export function uptime(startedAt = process.uptime() * 1000) {
+export function uptime(startedAt = Date.now() - process.uptime() * 1000) {
   const total = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
   const days = Math.floor(total / 86400);
   const hours = Math.floor((total % 86400) / 3600);
