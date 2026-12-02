@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import makeWASocket, {
   Browsers,
   DisconnectReason,
+  fetchLatestBaileysVersion,
   useMultiFileAuthState,
 } from '@whiskeysockets/baileys';
 import path from 'node:path';
@@ -42,7 +43,17 @@ export async function createConnection({
     state.creds.pairingCode = undefined;
   }
 
-  const version = resolveWaVersion();
+  let version = resolveWaVersion();
+  if (!version) {
+    try {
+      const latest = await fetchLatestBaileysVersion();
+      version = latest.version;
+      logger.info({ version }, 'Usando la versión más reciente de WhatsApp Web');
+    } catch (error) {
+      version = [2, 3000, 1056616254];
+      logger.warn({ err: error }, 'No se pudo consultar la última versión; usando respaldo');
+    }
+  }
   const seen = new Set();
   let generation = 0;
   let reconnecting = false;
@@ -54,6 +65,11 @@ export async function createConnection({
     generation += 1;
     const currentGeneration = generation;
     let codeRequested = false;
+    if (!state.creds.registered) {
+      state.creds.me = undefined;
+      state.creds.pairingCode = undefined;
+      codeIssuedAt = null;
+    }
 
     const sock = makeWASocket({
       version,
@@ -118,6 +134,19 @@ export async function createConnection({
         logger.warn({ botId, statusCode, restartRequired }, 'Conexión cerrada; reconectando');
 
         if (loggedOut) {
+          if (!state.creds.registered && number && attempts < 5) {
+            logger.warn({ botId }, 'Pairing rechazado o incompleto; se intentará de nuevo');
+            if (!reconnecting) {
+              reconnecting = true;
+              attempts += 1;
+              await sleep(3000);
+              reconnecting = false;
+              await startSocket().catch((error) => {
+                logger.error({ botId, err: error }, 'Fallo al reintentar el pairing');
+              });
+            }
+            return;
+          }
           logger.error(
             { botId },
             'Sesión cerrada por WhatsApp. La sesión NO se borra: vuelve a vincular cuando quieras.',

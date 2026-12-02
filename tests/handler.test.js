@@ -138,3 +138,66 @@ test('comando inexistente no responde', async () => {
   await handleMessage(sock, makeMessage('.noexiste'), bot, { registry });
   assert.equal(texts(sock).length, 0);
 });
+
+function makeStatusReply(text, { jid = '50399990000@s.whatsapp.net', author = '50369635962@s.whatsapp.net', quotedMessage = { conversation: 'Estado' }, statusChat = false } = {}) {
+  const base = {
+    key: {
+      remoteJid: statusChat ? 'status@broadcast' : jid,
+      fromMe: false,
+      id: `STATUS-REPLY-${Math.random().toString(36).slice(2)}`,
+      ...(statusChat ? { participant: jid } : {}),
+    },
+    message: {
+      extendedTextMessage: {
+        text,
+        contextInfo: {
+          ...(statusChat ? {} : { remoteJid: 'status@broadcast' }),
+          stanzaId: 'STATUS-1',
+          participant: author,
+          quotedMessage,
+        },
+      },
+    },
+  };
+  return base;
+}
+
+test('ejecuta comandos al responder a un estado', async () => {
+  const sock = createMockSock();
+  await handleMessage(sock, makeStatusReply('.ping'), bot, { registry });
+  assert.ok(texts(sock).some((text) => text.includes('PONG')));
+  assert.equal(sock.sent[0].jid, '50399990000@s.whatsapp.net');
+});
+
+test('responde al autor de la respuesta cuando el evento es status@broadcast', async () => {
+  const sock = createMockSock();
+  await handleMessage(sock, makeStatusReply('.ping', { statusChat: true }), bot, { registry });
+  const text = sock.sent.find((item) => item.content?.text);
+  assert.ok(text.content.text.includes('PONG'));
+  assert.equal(text.jid, '50399990000@s.whatsapp.net');
+});
+
+test('mantiene permisos de owner en respuestas a estados', async () => {
+  const sock = createMockSock();
+  await handleMessage(sock, makeStatusReply('.setprefix !'), bot, { registry });
+  assert.ok(texts(sock).some((text) => text.includes('exclusivo del OWNER')));
+});
+
+test('ignora actualizaciones de estado sin comando citado', async () => {
+  const sock = createMockSock();
+  await handleMessage(
+    sock,
+    {
+      key: {
+        remoteJid: 'status@broadcast',
+        fromMe: false,
+        id: 'STATUS-UPDATE',
+        participant: '50399990000@s.whatsapp.net',
+      },
+      message: { imageMessage: { url: 'https://example.com/estado.jpg' } },
+    },
+    bot,
+    { registry },
+  );
+  assert.equal(sock.sent.length, 0);
+});

@@ -1,7 +1,7 @@
 import { config } from '../../config.js';
 import { createContext } from '../core/context.js';
 import { UserError } from '../core/errors.js';
-import { extractText } from '../core/message.js';
+import { extractText, getStatusReplyContext } from '../core/message.js';
 import { getSettings } from '../core/settings.js';
 import { logger as defaultLogger } from '../core/logger.js';
 import { resolveAccess } from '../middlewares/permissions.js';
@@ -16,15 +16,20 @@ export async function handleMessage(sock, msg, bot = { id: 'main' }, deps = {}) 
   const logger = deps.logger || defaultLogger;
   const registry = deps.registry;
   const jid = msg.key?.remoteJid;
-  if (!jid || IGNORED_JIDS.has(jid) || jid.endsWith('@newsletter')) return;
+  if (!jid || jid.endsWith('@newsletter')) return;
+  const statusReply = getStatusReplyContext(msg);
+  if (IGNORED_JIDS.has(jid) && !statusReply) return;
   if (msg.message?.protocolMessage || msg.message?.senderKeyDistributionMessage) return;
+
+  const chatJid = statusReply?.responseJid || jid;
+  if (!chatJid) return;
 
   const settings = await getSettings(bot.id);
   const body = extractText(msg.message).trim();
   const access = await resolveAccess({ botId: bot.id, msg, ownerNumber: bot.ownerNumber });
   if (msg.key?.fromMe && !access.isOwner) return;
 
-  const isGroup = jid.endsWith('@g.us');
+  const isGroup = chatJid.endsWith('@g.us');
   const moderation = await runGroupModeration({ sock, msg, body, access });
   if (moderation.blocked) return;
 
@@ -39,7 +44,7 @@ export async function handleMessage(sock, msg, bot = { id: 'main' }, deps = {}) 
   const command = registry?.get(name);
   if (!command) return;
 
-  const groupAdmin = isGroup ? await isGroupAdmin(sock, jid, access.identity) : false;
+  const groupAdmin = isGroup ? await isGroupAdmin(sock, chatJid, access.identity) : false;
   const ctx = createContext({
     sock,
     msg,
@@ -52,6 +57,8 @@ export async function handleMessage(sock, msg, bot = { id: 'main' }, deps = {}) 
     prefix,
     logger,
     groupAdmin,
+    replyJid: chatJid,
+    statusReply,
   });
 
   const deny = async (text) => {

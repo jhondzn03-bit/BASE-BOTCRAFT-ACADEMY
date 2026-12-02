@@ -1,9 +1,15 @@
 import { downloadMediaMessage } from '@whiskeysockets/baileys';
 import { jidNumber, unique } from './utils.js';
 
+export const STATUS_JID = 'status@broadcast';
+
+export function isStatusJid(jid = '') {
+  return jid === STATUS_JID;
+}
+
 export function unwrapMessage(message = {}) {
   let current = message || {};
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 12; i += 1) {
     if (current?.ephemeralMessage?.message) current = current.ephemeralMessage.message;
     else if (current?.viewOnceMessage?.message) current = current.viewOnceMessage.message;
     else if (current?.viewOnceMessageV2?.message) current = current.viewOnceMessageV2.message;
@@ -12,6 +18,10 @@ export function unwrapMessage(message = {}) {
     else if (current?.documentWithCaptionMessage?.message)
       current = current.documentWithCaptionMessage.message;
     else if (current?.editedMessage?.message) current = current.editedMessage.message;
+    else if (current?.groupStatusMessage?.message) current = current.groupStatusMessage.message;
+    else if (current?.groupStatusMessageV2?.message) current = current.groupStatusMessageV2.message;
+    else if (current?.associatedChildMessage?.message)
+      current = current.associatedChildMessage.message;
     else break;
   }
   return current || {};
@@ -66,13 +76,53 @@ export function getQuotedMessage(msg) {
   if (!info?.quotedMessage) return null;
   return {
     key: {
-      remoteJid: msg.key?.remoteJid,
+      remoteJid: info.remoteJid || msg.key?.remoteJid,
       fromMe: false,
       id: info.stanzaId,
       participant: info.participant || msg.key?.participantAlt || msg.key?.participant,
     },
     message: info.quotedMessage,
     messageTimestamp: info.quotedMessageTimestamp,
+  };
+}
+
+export function getStatusReplyContext(msg) {
+  if (!msg?.message || !msg.key) return null;
+  const info = getContextInfo(msg.message);
+  const chatJid = msg.key.remoteJid || '';
+  const quotedJid = info?.remoteJid || '';
+  const statusChat = isStatusJid(chatJid);
+  const quotesStatus = isStatusJid(quotedJid) || Boolean(info?.isGroupStatus);
+
+  if (!statusChat && !quotesStatus) return null;
+  if (!info?.quotedMessage && !info?.stanzaId) return null;
+
+  const quoted = getQuotedMessage(msg);
+  const authorJid =
+    info?.participant || (statusChat ? msg.key.participant : '') || msg.participant || '';
+  const senderJid = statusChat
+    ? msg.key.participant || msg.key.participantAlt || msg.participant || ''
+    : chatJid;
+  const responseJid = senderJid || chatJid;
+
+  if (!responseJid || isStatusJid(responseJid)) return null;
+
+  return {
+    isStatusReply: true,
+    isGroupStatus: Boolean(info?.isGroupStatus),
+    chatJid,
+    responseJid,
+    authorJid,
+    statusJid: quotedJid || STATUS_JID,
+    statusKey: {
+      remoteJid: quotedJid || STATUS_JID,
+      fromMe: false,
+      id: info?.stanzaId || quoted?.key?.id || '',
+      participant: authorJid || undefined,
+    },
+    statusMessage: info?.quotedMessage || null,
+    quotedMessage: quoted,
+    contextInfo: info,
   };
 }
 

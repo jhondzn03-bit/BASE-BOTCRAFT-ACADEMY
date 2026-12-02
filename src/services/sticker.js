@@ -363,23 +363,29 @@ export async function createCoinSticker(side) {
   return addStickerMetadata(webp, 'BOTCRAFT · MONEDA', 'BOTCRAFT ACADEMY');
 }
 
+async function readDefaultBanner() {
+  const pngPath = path.join(config.paths.assets, 'banner.png');
+  if (existsSync(pngPath)) return { buffer: await readFile(pngPath) };
+  const svg = await readFile(defaultBannerPath());
+  const png = await sharp(svg).resize(1280, 640, { fit: 'cover' }).png().toBuffer();
+  return { buffer: png };
+}
+
 export async function getBannerImage(settings) {
   const banner = settings?.banner || 'default';
   if (typeof banner === 'string' && /^https?:\/\//i.test(banner)) {
     return { url: banner };
   }
   if (banner === 'default') {
-    const svg = await readFile(defaultBannerPath());
-    const png = await sharp(svg).resize(1280, 640, { fit: 'cover' }).png().toBuffer();
-    return { buffer: png };
+    return readDefaultBanner();
   }
   const filePath = path.isAbsolute(banner) ? banner : path.resolve(config.rootDir, banner);
   if (!existsSync(filePath)) {
-    const svg = await readFile(defaultBannerPath());
-    const png = await sharp(svg).resize(1280, 640, { fit: 'cover' }).png().toBuffer();
-    return { buffer: png };
+    return readDefaultBanner();
   }
   if (filePath.endsWith('.svg')) {
+    const pngPath = filePath.replace(/\.svg$/i, '.png');
+    if (existsSync(pngPath)) return { buffer: await readFile(pngPath) };
     const png = await sharp(await readFile(filePath)).resize(1280, 640, { fit: 'cover' }).png().toBuffer();
     return { buffer: png };
   }

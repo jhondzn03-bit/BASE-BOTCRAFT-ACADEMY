@@ -37,8 +37,9 @@ export const config = {
   maxSubbotsPremium: toInt(process.env.MAX_SUBBOTS_PREMIUM, 3),
   maxSubbotsNormal: toInt(process.env.MAX_SUBBOTS_NORMAL, 1),
   repoUrl: process.env.REPO_URL || '',
+  forcePairing: toBool(process.env.FORCE_PAIRING, false),
   autoStartSubbots: toBool(process.env.AUTO_START_SUBBOTS, true),
-  waVersion: process.env.WA_VERSION || '2,3000,1056616254',
+  waVersion: process.env.WA_VERSION || '',
   paths: {
     assets: path.join(rootDir, 'assets'),
     database: process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(rootDir, 'database'),
@@ -68,7 +69,7 @@ export function resolveWaVersion(raw = config.waVersion) {
   if (parts.length === 3 && parts.every((value) => Number.isInteger(value) && value >= 0)) {
     return parts;
   }
-  return [2, 3000, 1056616254];
+  return null;
 }
 
 export const defaults = {

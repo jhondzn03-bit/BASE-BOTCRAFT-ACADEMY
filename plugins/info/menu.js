@@ -11,30 +11,28 @@ export default {
   usage: '.menu',
   async run(ctx) {
     const { settings, access } = ctx;
+    const mention = `${ctx.senderNumber}@s.whatsapp.net`;
     const banner = await getBannerImage(settings);
-    const header =
+
+    await ctx.sendImage(
+      banner,
       `${settings.emoji} *${settings.botName}*\n` +
-      `🎓 ${config.developer}\n\n` +
-      `👤 Usuario: @${ctx.senderNumber}\n` +
-      `🎖️ Nivel: *${access.level}*\n` +
-      `⚡ Prefijo: *${settings.prefix}*\n` +
-      `📅 ${currentDate()} · ⏰ ${currentTime()}\n` +
-      `🔋 Activo: ${uptime()}\n\n` +
-      `${settings.menuText}`;
-    const image = banner.url ? { url: banner.url } : banner.buffer;
-    await ctx.sock.sendMessage(
-      ctx.jid,
-      { image, caption: header, mentions: [`${ctx.senderNumber}@s.whatsapp.net`] },
-      { quoted: ctx.msg },
+        `🎓 ${config.developer}\n\n` +
+        `👤 @${ctx.senderNumber} · 🎖️ *${access.level}*\n` +
+        `⚡ Prefijo: *${settings.prefix}*\n` +
+        `📅 ${currentDate()} · ⏰ ${currentTime()}\n` +
+        `🔋 Activo: ${uptime()}\n\n` +
+        `${settings.menuText}`,
+      { mentions: [mention] },
     );
 
-    const lines = [];
+    const blocks = [];
     for (const [category, commands] of registry.byCategory()) {
       if (category === 'owner' && !access.isOwner) continue;
       if (category === 'mod' && !(access.isOwner || access.isMod)) continue;
+
       const meta = CATEGORIES[category] || { title: category.toUpperCase(), emoji: '📁' };
-      lines.push(`╭─「 ${meta.emoji} *${meta.title}* 」`);
-      for (const command of commands) {
+      const rows = commands.map((command) => {
         const badges = [
           command.ownerOnly ? '👑' : '',
           command.modOnly ? '🔧' : '',
@@ -42,16 +40,25 @@ export default {
           command.premiumOnly ? '💎' : '',
           command.groupOnly ? '👥' : '',
         ].filter(Boolean);
-        lines.push(
-          `│ ${settings.prefix}${command.name}${badges.length ? ` ${badges.join('')}` : ''}` +
-            `${command.desc ? ` — ${command.desc}` : ''}`,
-        );
-      }
-      lines.push('╰────────────');
+        const suffix = badges.length ? ` ${badges.join('')}` : '';
+        const description = command.desc ? ` — ${command.desc}` : '';
+        return `  ▸ ${settings.prefix}${command.name}${suffix}${description}`;
+      });
+
+      blocks.push(
+        `✦ ─── ${meta.emoji} *${meta.title}* ─── ✦\n` +
+          rows.join('\n'),
+      );
     }
-    lines.push('');
-    lines.push(`⚡ Total: ${registry.list().length} comandos`);
-    lines.push(`🎓 ${config.developer} · Enseñar, crear y compartir.`);
-    await ctx.reply(lines.join('\n'));
+
+    const text =
+      `╭━━━━━〔 ${settings.emoji} 〕━━━━━╮\n` +
+      `   📜 *MENÚ DE COMANDOS*\n` +
+      `╰━━━━━〔 ${config.developer} 〕━━━━━╯\n\n` +
+      `${blocks.join('\n\n')}\n\n` +
+      `✦ ───────── ⚡ ───────── ✦\n` +
+      `   *${registry.list().length}* comandos · ${config.developer}`;
+
+    await ctx.send({ text, mentions: [mention] }, { quoted: ctx.msg });
   },
 };

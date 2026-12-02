@@ -4,6 +4,8 @@ Bot modular de WhatsApp para **BOTCRAFT ACADEMY**, construido con **Node.js + Ba
 
 > Enseñar, crear y compartir.
 
+🌐 Panel web: https://jhondzn03-bit.github.io/BASE-BOTCRAFT-ACADEMY/
+
 ## Características
 
 - Conexión por **código de emparejamiento de 8 dígitos** o **QR**.
@@ -356,7 +358,6 @@ python3 -m pip install -U yt-dlp
 
 ## Créditos
 
-- Inspiración de estructura y funciones: **ShadowBot-MD** (MIT) y **takeshi-bot-espanol** (GPL-3.0). No se copió código de proyectos con licencias incompatibles; se respetaron sus términos.
 - Baileys para la conexión con WhatsApp.
 - Sharp, node-webpmux, ffmpeg y yt-dlp para el procesamiento de media.
 

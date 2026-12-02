@@ -20,7 +20,6 @@ Desarrollar **BOTCRAFT BASE**, bot modular de WhatsApp para **BOTCRAFT ACADEMY**
 
 - Proyecto nuevo en `/data/data/com.termux/files/home/botcraft-base`.
 - Se inspeccionó `xini-bot` solo como referencia funcional; no se modificó.
-- Inspiración: `ShadowBot-MD` (MIT) y `takeshi-bot-espanol` (GPL-3.0). No copiar código sin respetar licencias; créditos en LICENSE/README.
 - Números y pairing se guardan en `.env` local (ignorado por git). No commitear datos sensibles.
 - El bot no borra sesiones automáticamente. `.resetconfig` no toca sesiones, mods ni premium.
 - MOD no puede cambiar owner ni acceder a credenciales.

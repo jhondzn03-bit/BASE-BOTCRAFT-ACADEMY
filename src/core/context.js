@@ -1,14 +1,16 @@
 import { config } from '../../config.js';
 import { getContextInfo, getMediaTarget, getMentionedJids, downloadMedia, targetJidFromValue } from './message.js';
 import { addStickerMetadata } from '../services/sticker.js';
+import { UserError } from './errors.js';
 import { chunkText, jidNumber, unique } from './utils.js';
 
-export function createTargetResolver(msg, args = []) {
+export function createTargetResolver(msg, args = [], options = {}) {
   return function targets() {
     const info = getContextInfo(msg?.message);
+    const includeQuotedAuthor = !options.ignoreContextParticipant && info.participant;
     const jids = [
       ...getMentionedJids(msg?.message),
-      ...(info.participant ? [info.participant] : []),
+      ...(includeQuotedAuthor ? [info.participant] : []),
       ...args.filter((arg) => /^\d{8,15}$/.test(String(arg))).map(targetJidFromValue),
     ];
     return unique(jids)
@@ -29,8 +31,11 @@ export function createContext({
   prefix,
   logger,
   groupAdmin = false,
+  replyJid,
+  statusReply = null,
 }) {
-  const jid = msg.key?.remoteJid;
+  const sourceJid = msg.key?.remoteJid;
+  const jid = replyJid || statusReply?.responseJid || sourceJid;
   const isGroup = Boolean(jid?.endsWith('@g.us'));
   const sender = msg.key?.participant || msg.key?.participantAlt || msg.key?.remoteJid || '';
   const senderNumber = jidNumber(sender);
@@ -65,7 +70,13 @@ export function createContext({
     text,
     prefix,
     logger,
+    sourceJid,
     jid,
+    statusReply,
+    isStatusReply: Boolean(statusReply),
+    statusAuthor: statusReply?.authorJid || '',
+    statusKey: statusReply?.statusKey || null,
+    statusMessage: statusReply?.statusMessage || null,
     sender,
     senderNumber,
     isGroup,
@@ -80,13 +91,30 @@ export function createContext({
       sock.sendMessage(jid, { react: { text: emoji, key: msg.key } }).catch(() => {}),
     mention: (numberOrJid) =>
       numberOrJid.includes('@') ? numberOrJid : `${String(numberOrJid).replace(/\D/g, '')}@s.whatsapp.net`,
-    targets: createTargetResolver(msg, args),
+    targets: createTargetResolver(msg, args, {
+      ignoreContextParticipant: Boolean(statusReply),
+    }),
     getMedia: () => getMediaTarget(msg),
     downloadMedia: async () => {
       const media = getMediaTarget(msg);
-      if (!media) throw new Error('Responde a una imagen, video, sticker o audio.');
-      const buffer = await downloadMedia(sock, media.target, logger);
-      return { ...media, buffer };
+      if (!media) {
+        throw new UserError(
+          statusReply
+            ? 'El estado citado no contiene un medio compatible. Responde al estado con el comando adecuado.'
+            : 'Responde a una imagen, video, sticker o audio.',
+        );
+      }
+      try {
+        const buffer = await downloadMedia(sock, media.target, logger);
+        return { ...media, buffer };
+      } catch (error) {
+        if (media.quoted && statusReply) {
+          throw new UserError(
+            'No se pudo descargar el medio del estado. Puede haber expirado o ya no estar disponible.',
+          );
+        }
+        throw error;
+      }
     },
     sendImage: async (content, caption = '', options = {}) => {
       const image = typeof content === 'string' ? { url: content } : content;

@@ -29,6 +29,7 @@ async function boot() {
   const sock = await createConnection({
     botId: 'main',
     pairingNumber: config.pairingNumber,
+    forcePairing: config.forcePairing,
     authDir: authDirFor('main'),
     onCode: async (code) => {
       await writePairingNote('main', code);
